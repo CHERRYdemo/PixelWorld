@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<!-- PUBLIC_ENTRY_MARKER: real page content -->
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="description" content="像素麦金塔动态屏保 - 经典 Macintosh 屏幕保护程序">
+  <meta name="keywords" content="像素艺术,麦金塔,屏保,Macintosh,Pixel Art">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="PixelWorld - 像素麦金塔动态屏保">
+  <meta property="og:description" content="经典 Macintosh 屏幕保护程序，像素艺术风格">
+  <meta property="og:type" content="website">
+
+  <title>PixelWorld - 像素麦金塔动态屏保</title>
+
+  <!-- Preload Critical Resources -->
+  <link rel="preload" href="/assets/fonts/pixel-font.woff2" as="font" type="font/woff2" crossorigin>
+
+  <!-- Styles -->
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #5C94FC; /* Mario sky blue */
+      font-family: 'VT323', 'Courier New', monospace;
+    }
+
+    #app {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      background-color: #5C94FC; /* Mario sky blue */
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #5C94FC; /* Mario sky blue */
+    }
+
+    canvas {
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: crisp-edges;
+      background-color: #5C94FC; /* Mario sky blue */
+    }
+
+    /* Loading Screen */
+    #loading {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #5C94FC; /* Mario sky blue */
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      transition: opacity 0.5s ease-out;
+    }
+
+    #loading.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loading-text {
+      color: #00FF00;
+      font-size: 24px;
+      margin-bottom: 20px;
+      font-family: 'VT323', monospace;
+    }
+
+    .loading-bar {
+      width: 200px;
+      height: 4px;
+      background-color: #333;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .loading-progress {
+      height: 100%;
+      background-color: #00FF00;
+      width: 0%;
+      transition: width 0.3s ease-out;
+    }
+
+    .loading-percent {
+      color: #00FF00;
+      font-size: 16px;
+      margin-top: 10px;
+      font-family: 'VT323', monospace;
+    }
+
+    /* Error Screen */
+    #error {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #5C94FC; /* Mario sky blue */
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 2000;
+    }
+
+    #error.visible {
+      display: flex;
+    }
+
+    .error-text {
+      color: #FF0000;
+      font-size: 24px;
+      margin-bottom: 20px;
+      font-family: 'VT323', monospace;
+    }
+
+    .error-message {
+      color: #FFFFFF;
+      font-size: 16px;
+      text-align: center;
+      max-width: 600px;
+      padding: 20px;
+      font-family: 'VT323', monospace;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="canvas-container">
+      <canvas id="game-canvas"></canvas>
+    </div>
+
+    <!-- Loading Screen -->
+    <div id="loading">
+      <div class="loading-text">LOADING...</div>
+      <div class="loading-bar">
+        <div class="loading-progress" id="loading-progress"></div>
+      </div>
+      <div class="loading-percent" id="loading-percent">0%</div>
+    </div>
+
+    <!-- Error Screen -->
+    <div id="error">
+      <div class="error-text">ERROR</div>
+      <div class="error-message" id="error-message"></div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
