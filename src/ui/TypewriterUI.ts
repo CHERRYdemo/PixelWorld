@@ -1,5 +1,5 @@
-// Typewriter UI Component - Mobile Optimized
-import { TYPEWRITER_COLORS, drawPixelRect, drawPixelBlock, drawPixelCircle, addPixelNoise, getPixelSize } from '../utils/pixelArt.js';
+// Typewriter UI Component - Sky Background Design
+import { drawPixelRect } from '../utils/pixelArt.js';
 
 export interface BirthdayInput {
   year: string;
@@ -50,7 +50,7 @@ export class TypewriterUI {
     const availableWidth = canvasWidth - padding * 2;
     this.keySize = Math.min(60, (availableWidth - 20) / 3); // 3 buttons per row
     this.keyGap = Math.min(10, availableWidth * 0.02);
-    this.keyboardWidth = this.keySize * 3 + this.keyGap * 2;
+    this.keyboardWidth = this.paperWidth; // Match paper width
     this.keyboardY = this.paperY + this.paperHeight + Math.min(30, canvasHeight * 0.04);
   }
 
@@ -287,7 +287,7 @@ export class TypewriterUI {
   }
 
   /**
-   * Render the UI
+   * Render the UI with sky background
    */
   render(ctx: CanvasRenderingContext2D): void {
     ctx.save();
@@ -298,11 +298,14 @@ export class TypewriterUI {
     // Ensure pixel-perfect rendering
     ctx.imageSmoothingEnabled = false;
 
-    // Get pixel size for this screen
-    const pixelSize = getPixelSize(ctx.canvas.width);
+    // Get pixel size for this screen (simplified - just use a reasonable default)
+    const pixelSize = 4;
 
-    // Render typewriter body
-    this.renderTypewriterBody(ctx, pixelSize);
+    // Render sky background first
+    this.renderSkyBackground(ctx);
+
+    // Render title area
+    this.renderTitleArea(ctx);
 
     // Render paper area
     this.renderPaper(ctx, pixelSize);
@@ -310,83 +313,123 @@ export class TypewriterUI {
     // Render keyboard
     this.renderKeyboard(ctx, pixelSize);
 
+    // Render instruction text
+    this.renderInstruction(ctx);
+
     // Render error message
     if (this.errorMessage) {
-      this.renderError(ctx, pixelSize);
+      this.renderError(ctx);
     }
 
     ctx.restore();
   }
 
   /**
-   * Render typewriter body/housing
+   * Render sky background with gradient
    */
-  private renderTypewriterBody(ctx: CanvasRenderingContext2D, pixelSize: number): void {
-    const bodyWidth = this.keyboardWidth + 40;
-    const bodyHeight = (this.keySize + this.keyGap) * 5 + 60;
-    const bodyX = (this.paperX + this.paperWidth / 2) - bodyWidth / 2;
-    const bodyY = this.keyboardY - 30;
+  private renderSkyBackground(ctx: CanvasRenderingContext2D): void {
+    const canvasWidth = ctx.canvas.width;
+    const canvasHeight = ctx.canvas.height;
 
-    // Main body with 8-bit shading
-    drawPixelBlock(
-      ctx,
-      bodyX,
-      bodyY,
-      bodyWidth,
-      bodyHeight,
-      TYPEWRITER_COLORS.body,
-      TYPEWRITER_COLORS.bodyHighlight,
-      TYPEWRITER_COLORS.bodyShadow,
-      pixelSize
-    );
+    // Create gradient from light blue to slightly deeper blue
+    const gradient = ctx.createLinearGradient(0, 0, 0, canvasHeight);
+    gradient.addColorStop(0, '#87CEEB'); // Sky blue
+    gradient.addColorStop(1, '#B0E0E6'); // Powder blue
 
-    // Metal trim on top
-    drawPixelRect(
-      ctx,
-      bodyX - 4,
-      bodyY - 4,
-      bodyWidth + 8,
-      4,
-      TYPEWRITER_COLORS.metal
-    );
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
-    // Metal trim on bottom
-    drawPixelRect(
-      ctx,
-      bodyX - 4,
-      bodyY + bodyHeight,
-      bodyWidth + 8,
-      4,
-      TYPEWRITER_COLORS.metal
-    );
+    // Add simple clouds
+    this.renderCloud(ctx, canvasWidth * 0.1, canvasHeight * 0.08, 1.0);
+    this.renderCloud(ctx, canvasWidth * 0.8, canvasHeight * 0.06, 0.8);
 
-    // Paper carriage slot (dark opening at top)
-    drawPixelRect(
-      ctx,
-      bodyX + 20,
-      bodyY + 10,
-      bodyWidth - 40,
-      25,
-      '#1A1A1A'
-    );
-
-    // Carriage slot edges
-    drawPixelRect(
-      ctx,
-      bodyX + 20,
-      bodyY + 10,
-      bodyWidth - 40,
-      2,
-      TYPEWRITER_COLORS.metal
-    );
+    // Add sun
+    this.renderSun(ctx, canvasWidth * 0.85, canvasHeight * 0.12);
   }
 
   /**
-   * Render paper area - 8-bit pixel art style with carriage slot effect
+   * Render a simple cloud
+   */
+  private renderCloud(ctx: CanvasRenderingContext2D, x: number, y: number, scale: number = 1.0): void {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+
+    const baseSize = 20 * scale;
+
+    // Draw cloud as overlapping circles
+    ctx.beginPath();
+    ctx.arc(x, y, baseSize, 0, Math.PI * 2);
+    ctx.arc(x + baseSize * 0.8, y - baseSize * 0.2, baseSize * 0.7, 0, Math.PI * 2);
+    ctx.arc(x + baseSize * 1.5, y, baseSize * 0.8, 0, Math.PI * 2);
+    ctx.arc(x + baseSize * 0.5, y + baseSize * 0.3, baseSize * 0.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  /**
+   * Render sun
+   */
+  private renderSun(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+    // Sun body
+    ctx.fillStyle = '#FFD700';
+    ctx.beginPath();
+    ctx.arc(x, y, 25, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sun glow
+    ctx.fillStyle = 'rgba(255, 215, 0, 0.3)';
+    ctx.beginPath();
+    ctx.arc(x, y, 35, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  /**
+   * Render title area
+   */
+  private renderTitleArea(ctx: CanvasRenderingContext2D): void {
+    const centerX = ctx.canvas.width / 2;
+    const titleY = ctx.canvas.height * 0.08;
+
+    // Main title: "地球 ONLINE"
+    ctx.fillStyle = '#2c3e50';
+    const mainFontSize = Math.min(28, ctx.canvas.width * 0.06);
+    ctx.font = `bold ${mainFontSize}px "VT323", monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('地球 ONLINE', centerX, titleY);
+
+    // Subtitle: "生日挑战关卡"
+    const subFontSize = Math.min(20, ctx.canvas.width * 0.045);
+    ctx.font = `bold ${subFontSize}px "VT323", monospace`;
+    ctx.fillText('生日挑战关卡', centerX, titleY + mainFontSize * 1.3);
+  }
+
+  /**
+   * Render instruction text at bottom
+   */
+  private renderInstruction(ctx: CanvasRenderingContext2D): void {
+    const centerX = ctx.canvas.width / 2;
+    const rowHeight = this.keySize + this.keyGap;
+    const instructionY = this.keyboardY + rowHeight * 5 + 15;
+
+    ctx.fillStyle = '#7f8c8d';
+    const fontSize = Math.min(14, ctx.canvas.width * 0.035);
+    ctx.font = `${fontSize}px "VT323", monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('输入完成后按 确认 开始游戏', centerX, instructionY);
+  }
+
+  /**
+   * Render typewriter body/housing (removed - not needed for new design)
+   */
+  private renderTypewriterBody(ctx: CanvasRenderingContext2D, pixelSize: number): void {
+    // Not needed for the new sky background design
+  }
+
+  /**
+   * Render paper area - Updated to match design with beige background
    */
   private renderPaper(ctx: CanvasRenderingContext2D, pixelSize: number): void {
-    // Paper appears to come out of the typewriter carriage slot
-    const paperY = this.paperY - 10;
+    const paperY = this.paperY;
 
     // Paper shadow (depth effect)
     drawPixelRect(
@@ -395,131 +438,110 @@ export class TypewriterUI {
       paperY + 4,
       this.paperWidth,
       this.paperHeight,
-      TYPEWRITER_COLORS.paperShadow
+      'rgba(0, 0, 0, 0.2)'
     );
 
-    // Main paper with aged color
+    // Main paper with beige background (matching the design)
     drawPixelRect(
       ctx,
       this.paperX,
       paperY,
       this.paperWidth,
       this.paperHeight,
-      TYPEWRITER_COLORS.paper
+      '#F5E6D3' // Beige color from design
     );
 
-    // Add noise texture for aged paper effect
-    this.addPaperNoise(ctx, this.paperX, paperY, this.paperWidth, this.paperHeight);
-
-    // Paper border (Mario style - black)
-    ctx.strokeStyle = '#000000';
+    // Paper border (brown as in design)
+    ctx.strokeStyle = '#D2B48C'; // Brown border
     ctx.lineWidth = 3;
     ctx.strokeRect(this.paperX, paperY, this.paperWidth, this.paperHeight);
 
     // Text
-    ctx.fillStyle = '#000000'; // Black text on white paper
-    const fontSize = Math.min(18, this.paperHeight * 0.25);
+    ctx.fillStyle = '#333333'; // Dark gray text
+    const fontSize = Math.min(16, this.paperHeight * 0.25);
     ctx.font = `bold ${fontSize}px "VT323", monospace`;
-    ctx.textAlign = 'center';
+    ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
 
-    const centerX = this.paperX + this.paperWidth / 2;
-    const labelY = paperY + Math.min(15, this.paperHeight * 0.2);
-    const inputY = labelY + fontSize * 1.5;
+    const labelX = this.paperX + 15;
+    const labelY = paperY + Math.min(12, this.paperHeight * 0.15);
 
     // Label
-    ctx.fillText('请输入诞生日：', centerX, labelY);
+    ctx.fillText('请输入您的诞生日期:', labelX, labelY);
 
     // Input display - show values with leading zeros and dot separators
     const display = this.formatDisplay();
-    const inputFontSize = Math.min(22, this.paperHeight * 0.3);
+    const inputFontSize = Math.min(24, this.paperHeight * 0.35);
     ctx.font = `bold ${inputFontSize}px "VT323", monospace`;
 
+    const inputY = labelY + fontSize * 1.8;
+    const inputX = labelX;
+
+    // Draw the full input string with fields
     const parts = display.split('.');
-    const yearX = centerX - this.paperWidth * 0.25;
-    const monthX = centerX;
-    const dayX = centerX + this.paperWidth * 0.25;
+
+    // Calculate positions for each field
+    const fieldWidth = this.paperWidth * 0.22;
+    const yearX = inputX;
+    const monthX = inputX + fieldWidth + 15;
+    const dayX = inputX + fieldWidth * 2 + 30;
 
     // Draw year field
-    this.drawField(ctx, parts[0], yearX, inputY, 'year');
+    this.drawField(ctx, parts[0], yearX, inputY, fieldWidth, 'year');
 
     // Draw first dot separator
-    ctx.fillStyle = '#000000';
+    ctx.fillStyle = '#AAAAAA';
     ctx.font = `bold ${inputFontSize}px "VT323", monospace`;
     ctx.textAlign = 'center';
-    ctx.fillText('.', yearX + this.paperWidth * 0.12, inputY);
+    ctx.fillText('.', yearX + fieldWidth + 8, inputY);
 
     // Draw month field
-    this.drawField(ctx, parts[1], monthX, inputY, 'month');
+    this.drawField(ctx, parts[1], monthX, inputY, fieldWidth, 'month');
 
     // Draw second dot separator
-    ctx.fillStyle = '#000000';
+    ctx.fillStyle = '#AAAAAA';
     ctx.font = `bold ${inputFontSize}px "VT323", monospace`;
     ctx.textAlign = 'center';
-    ctx.fillText('.', monthX + this.paperWidth * 0.12, inputY);
+    ctx.fillText('.', monthX + fieldWidth + 8, inputY);
 
     // Draw day field
-    this.drawField(ctx, parts[2], dayX, inputY, 'day');
+    this.drawField(ctx, parts[2], dayX, inputY, fieldWidth, 'day');
   }
 
-  /**
-   * Add pixel noise texture to paper for aged effect
-   */
-  private addPaperNoise(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    width: number,
-    height: number
-  ): void {
-    addPixelNoise(
-      ctx,
-      x,
-      y,
-      width,
-      height,
-      'rgba(139, 69, 19, 0.08)', // Subtle brown noise
-      0.96, // 4% of pixels get noise
-      2
-    );
-  }
 
   /**
-   * Draw a single field with Mario-style flashing effect
+   * Draw a single field with selection highlight
    */
   private drawField(
     ctx: CanvasRenderingContext2D,
     text: string,
     x: number,
     y: number,
+    width: number,
     field: 'year' | 'month' | 'day'
   ): void {
     const isCurrent = this.input.currentField === field;
-    const inputFontSize = Math.min(22, this.paperHeight * 0.3);
+    const inputFontSize = Math.min(24, this.paperHeight * 0.35);
 
-    // Mario-style yellow flashing for current field (coin color!)
+    // Draw selection background for current field
     if (isCurrent) {
-      const flashIntensity = Math.abs(Math.sin(Date.now() / 300)) * 0.3 + 0.7;
-      ctx.fillStyle = `rgba(251, 208, 0, ${flashIntensity})`; // Coin gold
-
-      // Draw flashing background (pixelated, no rounded corners)
-      const fieldWidth = this.paperWidth * 0.2;
-      const fieldHeight = inputFontSize * 1.2;
-      ctx.fillRect(Math.floor(x - fieldWidth / 2), Math.floor(y - 2), Math.floor(fieldWidth), Math.floor(fieldHeight));
+      ctx.fillStyle = 'rgba(100, 149, 237, 0.2)'; // Light blue highlight
+      const fieldHeight = inputFontSize * 1.3;
+      ctx.fillRect(Math.floor(x), Math.floor(y - 4), Math.floor(width), Math.floor(fieldHeight));
     }
 
     // Draw text
     ctx.font = `bold ${inputFontSize}px "VT323", monospace`;
-    ctx.textAlign = 'center';
-    ctx.fillStyle = isCurrent ? '#E52521' : '#000000'; // Mario red when selected, black otherwise
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#333333'; // Dark gray text
     ctx.fillText(text, x, y);
   }
 
   /**
-   * Format display string - Show with leading zeros
+   * Format display string - Show with placeholder boxes
    */
   private formatDisplay(): string {
-    // Display with padding but keep internal state as user typed
+    // Display with placeholder boxes for empty positions
     const yearDisplay = this.input.year.padEnd(4, '□').replace(/ /g, '□');
     const monthDisplay = this.input.month.padEnd(2, '□').replace(/ /g, '□');
     const dayDisplay = this.input.day.padEnd(2, '□').replace(/ /g, '□');
@@ -528,13 +550,13 @@ export class TypewriterUI {
   }
 
   /**
-   * Render keyboard - Mobile optimized layout with 8-bit pixel art keys
+   * Render keyboard - Updated to match design with blue gradient buttons
    * Layout:
    * 1 2 3
    * 4 5 6
    * 7 8 9
-   * 0 . ⌫
-   *   ✓
+   * . 0 DEL
+   *     确认
    */
   private renderKeyboard(ctx: CanvasRenderingContext2D, pixelSize: number): void {
     const keyboardCenterX = this.paperX + this.paperWidth / 2;
@@ -545,36 +567,65 @@ export class TypewriterUI {
     for (let i = 0; i < 3; i++) {
       const x = keyboardStartX + i * rowHeight;
       const y = this.keyboardY;
-      this.renderKey(ctx, x, y, this.keySize, this.keySize, (i + 1).toString(), pixelSize);
+      this.renderKey(ctx, x, y, this.keySize, this.keySize, (i + 1).toString(), '#5b8fd8');
     }
 
     // Row 1: 4 5 6
     for (let i = 0; i < 3; i++) {
       const x = keyboardStartX + i * rowHeight;
       const y = this.keyboardY + rowHeight;
-      this.renderKey(ctx, x, y, this.keySize, this.keySize, (i + 4).toString(), pixelSize);
+      this.renderKey(ctx, x, y, this.keySize, this.keySize, (i + 4).toString(), '#5b8fd8');
     }
 
     // Row 2: 7 8 9
     for (let i = 0; i < 3; i++) {
       const x = keyboardStartX + i * rowHeight;
       const y = this.keyboardY + rowHeight * 2;
-      this.renderKey(ctx, x, y, this.keySize, this.keySize, (i + 7).toString(), pixelSize);
+      this.renderKey(ctx, x, y, this.keySize, this.keySize, (i + 7).toString(), '#5b8fd8');
     }
 
-    // Row 3: 0 . ⌫
-    this.renderKey(ctx, keyboardStartX, this.keyboardY + rowHeight * 3, this.keySize, this.keySize, '0', pixelSize);
-    this.renderKey(ctx, keyboardStartX + rowHeight, this.keyboardY + rowHeight * 3, this.keySize, this.keySize, '.', '#00A800', pixelSize); // Luigi green
-    this.renderKey(ctx, keyboardStartX + rowHeight * 2, this.keyboardY + rowHeight * 3, this.keySize, this.keySize, '⌫', '#00A800', pixelSize); // Luigi green background (was red)
+    // Row 3: . 0 DEL
+    this.renderKey(ctx, keyboardStartX, this.keyboardY + rowHeight * 3, this.keySize, this.keySize, '.', '#5b8fd8');
+    this.renderKey(ctx, keyboardStartX + rowHeight, this.keyboardY + rowHeight * 3, this.keySize, this.keySize, '0', '#5b8fd8');
+    this.renderKey(ctx, keyboardStartX + rowHeight * 2, this.keyboardY + rowHeight * 3, this.keySize, this.keySize, 'DEL', '#e74c3c'); // Red
 
-    // Row 4: ✓ (long bar from '0' left edge to '⌫' right edge)
-    const completeWidth = this.keySize * 3 + this.keyGap * 2; // Span all 3 keys
-    const completeX = keyboardStartX; // Start at '0' position
-    this.renderKey(ctx, completeX, this.keyboardY + rowHeight * 4, completeWidth, this.keySize, '完成', '#00A800', pixelSize); // Luigi green
+    // Row 4: 确认 (long bar)
+    const confirmWidth = this.keySize * 3 + this.keyGap * 2;
+    const confirmX = keyboardStartX;
+
+    // Draw confirm button with green gradient
+    const btnX = confirmX;
+    const btnY = this.keyboardY + rowHeight * 4;
+    const btnWidth = confirmWidth;
+    const btnHeight = this.keySize;
+
+    // Button shadow
+    drawPixelRect(ctx, btnX + 2, btnY + 2, btnWidth, btnHeight, 'rgba(0, 0, 0, 0.2)');
+
+    // Button body with gradient
+    const gradient = ctx.createLinearGradient(btnX, btnY, btnX, btnY + btnHeight);
+    gradient.addColorStop(0, '#2ecc71'); // Lighter green
+    gradient.addColorStop(1, '#27ae60'); // Darker green
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(Math.floor(btnX), Math.floor(btnY), Math.floor(btnWidth), Math.floor(btnHeight));
+
+    // Border
+    ctx.strokeStyle = '#1e8449';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(Math.floor(btnX), Math.floor(btnY), Math.floor(btnWidth), Math.floor(btnHeight));
+
+    // Label text
+    ctx.fillStyle = '#FFFFFF';
+    const fontSize = Math.min(20, btnHeight * 0.5);
+    ctx.font = `bold ${fontSize}px "VT323", monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('确认', btnX + btnWidth / 2, btnY + btnHeight / 2);
   }
 
   /**
-   * Render a single key - 8-bit pixel art mechanical key
+   * Render a single key - Updated to match design with gradient
    */
   private renderKey(
     ctx: CanvasRenderingContext2D,
@@ -583,50 +634,34 @@ export class TypewriterUI {
     width: number,
     height: number,
     label: string,
-    color: string = TYPEWRITER_COLORS.keyBase,
-    pixelSize: number = 4
+    color: string = '#5b8fd8'
   ): void {
     const centerX = x + width / 2;
     const centerY = y + height / 2;
-    const radius = Math.min(width, height) / 2 - 2;
 
-    // Key shadow (depth effect)
-    drawPixelCircle(
-      ctx,
-      centerX + 2,
-      centerY + 2,
-      radius,
-      TYPEWRITER_COLORS.keyShadow,
-      pixelSize
-    );
+    // Key shadow
+    drawPixelRect(ctx, x + 2, y + 2, width, height, 'rgba(0, 0, 0, 0.2)');
 
-    // Key base with custom color
-    drawPixelCircle(
-      ctx,
-      centerX,
-      centerY,
-      radius,
-      color,
-      pixelSize
-    );
+    // Key base with gradient
+    const gradient = ctx.createLinearGradient(x, y, x, y + height);
+    gradient.addColorStop(0, color); // Base color
+    gradient.addColorStop(1, this.adjustColor(color, -20)); // Darker version
 
-    // Key highlight (top-left for 3D effect)
-    drawPixelCircle(
-      ctx,
-      centerX - radius * 0.3,
-      centerY - radius * 0.3,
-      radius * 0.4,
-      TYPEWRITER_COLORS.keyHighlight,
-      Math.max(2, pixelSize / 2)
-    );
+    ctx.fillStyle = gradient;
+    ctx.fillRect(Math.floor(x), Math.floor(y), Math.floor(width), Math.floor(height));
 
-    // Key label - make delete icon larger
-    ctx.fillStyle = TYPEWRITER_COLORS.keyText;
+    // Border
+    ctx.strokeStyle = this.adjustColor(color, -30);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(Math.floor(x), Math.floor(y), Math.floor(width), Math.floor(height));
+
+    // Key label
+    ctx.fillStyle = '#FFFFFF';
     let fontSize = Math.min(24, height * 0.5);
 
-    // Make delete icon (⌫) 40% larger
-    if (label === '⌫') {
-      fontSize = fontSize * 1.4;
+    // Adjust font size for longer labels
+    if (label === 'DEL') {
+      fontSize = Math.min(18, height * 0.4);
     }
 
     ctx.font = `bold ${fontSize}px "VT323", monospace`;
@@ -636,28 +671,40 @@ export class TypewriterUI {
   }
 
   /**
-   * Render error message - Super Mario style
+   * Adjust color brightness
    */
-  private renderError(ctx: CanvasRenderingContext2D, pixelSize: number): void {
+  private adjustColor(color: string, amount: number): string {
+    const hex = color.replace('#', '');
+    const num = parseInt(hex, 16);
+    const r = Math.min(255, Math.max(0, (num >> 16) + amount));
+    const g = Math.min(255, Math.max(0, ((num >> 8) & 0x00FF) + amount));
+    const b = Math.min(255, Math.max(0, (num & 0x0000FF) + amount));
+    return `#${(r << 16 | g << 8 | b).toString(16).padStart(6, '0')}`;
+  }
+
+  /**
+   * Render error message - Updated style
+   */
+  private renderError(ctx: CanvasRenderingContext2D): void {
     if (!this.errorMessage) return;
 
     const centerX = this.paperX + this.paperWidth / 2;
     const rowHeight = this.keySize + this.keyGap;
     const errorY = this.keyboardY + rowHeight * 5 + 10;
 
-    // Error background (Mario style - red with black border)
-    ctx.fillStyle = '#E52521'; // Mario red
+    // Error background
+    ctx.fillStyle = 'rgba(231, 76, 60, 0.95)';
     const errorWidth = Math.min(this.paperWidth, 300);
     const errorHeight = Math.min(30, this.keySize * 0.6);
     ctx.fillRect(Math.floor(centerX - errorWidth / 2), Math.floor(errorY), Math.floor(errorWidth), Math.floor(errorHeight));
 
-    // Error border (black)
-    ctx.strokeStyle = '#000000';
-    ctx.lineWidth = 3;
+    // Error border
+    ctx.strokeStyle = '#c0392b';
+    ctx.lineWidth = 2;
     ctx.strokeRect(Math.floor(centerX - errorWidth / 2), Math.floor(errorY), Math.floor(errorWidth), Math.floor(errorHeight));
 
     // Error text
-    ctx.fillStyle = '#FFFFFF'; // White text
+    ctx.fillStyle = '#FFFFFF';
     const fontSize = Math.min(14, this.keySize * 0.3);
     ctx.font = `bold ${fontSize}px "VT323", monospace`;
     ctx.textAlign = 'center';
